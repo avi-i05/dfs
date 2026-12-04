@@ -7,6 +7,7 @@ const index = Number(process.env.STORAGE_NODE_ID);
 if (!Number.isInteger(index) || index < 1 || index > 3) throw new Error("STORAGE_NODE_ID must be 1, 2, or 3");
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".file-demo", `node-${index}`);
+const startedAt = Date.now();
 await mkdir(root, { recursive: true });
 
 function safeChunkPath(id) {
@@ -15,7 +16,7 @@ function safeChunkPath(id) {
 }
 
 const app = express();
-app.get("/health", (req, res) => res.json({ status: "online", node: index }));
+app.get("/health", (req, res) => res.json({ status: "online", node: index, version: 1, uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000) }));
 app.put("/chunks/:id", express.raw({ type: "application/octet-stream", limit: "2mb" }), async (req, res, next) => {
   try {
     const target = safeChunkPath(req.params.id);
@@ -36,6 +37,17 @@ app.get("/chunks/:id", async (req, res, next) => {
     next(error);
   }
 });
+app.head("/chunks/:id", async (req, res, next) => {
+  try {
+    const target = safeChunkPath(req.params.id);
+    if (!target) return res.status(400).end();
+    await readFile(target);
+    res.status(200).end();
+  } catch (error) {
+    if (error.code === "ENOENT") return res.status(404).end();
+    next(error);
+  }
+});
 app.delete("/chunks/:id", async (req, res, next) => {
   try {
     const target = safeChunkPath(req.params.id);
@@ -50,4 +62,5 @@ app.use((error, req, res, next) => {
 });
 
 const port = Number(process.env.PORT || 4100 + index);
-app.listen(port, "127.0.0.1", () => console.log(`Storage Node ${index} listening at http://127.0.0.1:${port}`));
+const host = process.env.STORAGE_NODE_HOST || "127.0.0.1";
+app.listen(port, host, () => console.log(`Storage Node ${index} listening at http://${host}:${port}`));

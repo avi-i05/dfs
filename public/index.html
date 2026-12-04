@@ -45,10 +45,11 @@
       </div>
 
       <aside class="panel nodes-panel">
-        <div class="panel-heading"><div><p class="eyebrow">LIVE PLACEMENT</p><h2>Storage nodes</h2></div><span class="pulse"><i></i></span></div>
-        <p class="aside-copy">Each 1 MB chunk is placed on the next available node.</p>
+          <div class="panel-heading"><div><p class="eyebrow">LIVE CLUSTER HEALTH</p><h2>Storage nodes</h2></div><span class="health-summary" id="health-summary">CHECKING…</span></div>
+        <p class="aside-copy">Heartbeat and stored chunk availability · refreshes every 5 seconds.</p>
         <div id="node-list" class="node-list"></div>
         <div class="legend"><span><i class="legend-dot"></i> Stored chunk</span><span id="chunk-total">0 chunks</span></div>
+        <div class="cluster-warning" id="cluster-warning" hidden></div>
         <div class="how-card"><span class="how-icon">✳</span><div><strong>How distribution works</strong><p>The master splits your file, stores chunks in order across the nodes, then joins them back together when you download.</p></div></div>
       </aside>
     </section>

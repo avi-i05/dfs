@@ -26,15 +26,32 @@ dropzone.addEventListener("drop", event => { if (event.dataTransfer.files.length
 async function refresh() {
   const [filesResponse, nodesResponse] = await Promise.all([fetch("/api/files"), fetch("/api/nodes")]);
   const files = await filesResponse.json();
-  const nodes = await nodesResponse.json();
+  const { nodes, unavailableByFile } = await nodesResponse.json();
   document.querySelector("#file-count").textContent = String(files.length).padStart(2, "0");
   document.querySelector("#heading-count").textContent = files.length;
   document.querySelector("#file-list").innerHTML = files.length ? files.map(file => `
-    <div class="file-row"><div class="file-info"><span class="file-icon">▧</span><div style="min-width:0"><div class="file-name" title="${safe(file.name)}">${safe(file.name)}</div><div class="file-meta">${formatBytes(file.size)} · ${file.chunks.length} ${file.chunks.length === 1 ? "chunk" : "chunks"} · ${new Date(file.uploadedAt).toLocaleString()}</div></div></div>
+    <div class="file-row"><div class="file-info"><span class="file-icon">▧</span><div style="min-width:0"><div class="file-name" title="${safe(file.name)}">${safe(file.name)}</div><div class="file-meta">${formatBytes(file.size)} · ${file.chunks.length} ${file.chunks.length === 1 ? "chunk" : "chunks"} · ${new Date(file.uploadedAt).toLocaleString()}${unavailableByFile[file.id] ? ` · ${unavailableByFile[file.id]} chunk(s) unavailable` : ""}</div></div></div>
     <div class="file-actions"><a class="action-button" href="/api/files/${encodeURIComponent(file.id)}/download">↓ Download</a><button class="action-button delete" data-delete="${safe(file.id)}">Delete</button></div></div>`).join("") : '<div class="empty"><span>▧</span><strong>No files yet</strong><p>Your uploaded files will appear here.</p></div>';
   const total = nodes.reduce((sum, node) => sum + node.chunks.length, 0);
   document.querySelector("#chunk-total").textContent = `${total} ${total === 1 ? "chunk" : "chunks"}`;
-  document.querySelector("#node-list").innerHTML = nodes.map(node => `<div class="node-card"><div class="node-title"><span class="node-name">${safe(node.name)}</span><span class="node-status"><i></i>ONLINE</span></div><div class="node-sub">${node.chunks.length} ${node.chunks.length === 1 ? "chunk" : "chunks"} stored</div>${node.chunks.length ? `<div class="chunk-pills">${node.chunks.map(chunk => `<span class="chunk-pill" title="${safe(chunk.fileName)} · ${formatBytes(chunk.size)}">${safe(chunk.fileName.length > 12 ? `${chunk.fileName.slice(0, 10)}…` : chunk.fileName)} · C${chunk.index + 1}</span>`).join("")}</div>` : '<div class="node-empty">Waiting for chunks</div>'}</div>`).join("");
+  const onlineCount = nodes.filter(node => node.online).length;
+  const summary = document.querySelector("#health-summary");
+  summary.className = `health-summary ${onlineCount === nodes.length ? "healthy" : "degraded"}`;
+  summary.textContent = onlineCount === nodes.length ? "ALL NODES ONLINE" : `${onlineCount}/${nodes.length} NODES ONLINE`;
+  const impacted = Object.entries(unavailableByFile).map(([id, count]) => {
+    const file = files.find(item => item.id === id);
+    return file ? `${file.name} (${count} missing ${count === 1 ? "chunk" : "chunks"})` : null;
+  }).filter(Boolean);
+  const warning = document.querySelector("#cluster-warning");
+  warning.hidden = onlineCount === nodes.length && impacted.length === 0;
+  warning.textContent = onlineCount < nodes.length
+    ? `Some storage nodes are offline. Files may fail to download if their chunks are on a stopped node.${impacted.length ? ` Affected: ${impacted.join(", ")}.` : ""}`
+    : impacted.length ? `Missing chunk data detected: ${impacted.join(", ")}.` : "";
+  document.querySelector("#node-list").innerHTML = nodes.map(node => {
+    const status = node.online ? "ONLINE" : "OFFLINE";
+    const latency = node.online ? ` · <span class="latency">${node.latencyMs} ms</span>` : " · No heartbeat";
+    return `<div class="node-card"><div class="node-title"><span class="node-name">${safe(node.name)}</span><span class="node-status ${node.online ? "" : "offline"}"><i></i>${status}</span></div><div class="node-sub">${node.chunks.length} ${node.chunks.length === 1 ? "chunk" : "chunks"} recorded${latency}</div>${node.chunks.length ? `<div class="chunk-pills">${node.chunks.map(chunk => `<span class="chunk-pill ${chunk.available === false ? "missing" : ""}" title="${safe(chunk.fileName)} · ${formatBytes(chunk.size)} · ${chunk.available === false ? "unavailable" : "available"}">${safe(chunk.fileName.length > 12 ? `${chunk.fileName.slice(0, 10)}…` : chunk.fileName)} · C${chunk.index + 1}${chunk.available === false ? " !" : ""}</span>`).join("")}</div>` : '<div class="node-empty">Waiting for chunks</div>'}</div>`;
+  }).join("");
 }
 
 form.addEventListener("submit", async event => {
@@ -80,3 +97,8 @@ document.querySelector("#file-list").addEventListener("click", async event => {
 });
 document.querySelector("#refresh-button").addEventListener("click", () => refresh().catch(() => { notice.textContent = "Could not reach the master server."; }));
 refresh().catch(() => { notice.textContent = "Could not reach the master server."; });
+setInterval(() => refresh().catch(() => {
+  const summary = document.querySelector("#health-summary");
+  summary.className = "health-summary degraded";
+  summary.textContent = "MASTER UNREACHABLE";
+}), 5000);
