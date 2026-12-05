@@ -15,14 +15,14 @@
 
     <section class="intro">
       <div><p class="eyebrow">YOUR PERSONAL FILE CLUSTER</p><h1>One place for your<br><em>distributed files.</em></h1>
-      <p class="lede">Upload a file and watch the master split it across three storage nodes. Download it again as one complete file.</p></div>
-      <div class="cluster-art" aria-hidden="true"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="core">M</div><span class="satellite s1">01</span><span class="satellite s2">02</span><span class="satellite s3">03</span></div>
+      <p class="lede">Upload a file and watch the master split it across three primary nodes with three-copy protection. Download it again as one complete file.</p></div>
+      <div class="cluster-art" aria-hidden="true"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="core">M</div><span class="satellite s1">P1 · B1</span><span class="satellite s2">P2 · B2</span><span class="satellite s3">P3 · B3</span></div>
     </section>
 
     <section class="metrics" aria-label="Cluster overview">
-      <div class="metric"><span>STORAGE NODES</span><strong>03 <i class="good">●</i></strong></div>
+      <div class="metric"><span>STORAGE NODES</span><strong>06 <i class="good">●</i></strong></div>
       <div class="metric"><span>FILES STORED</span><strong id="file-count">—</strong></div>
-      <div class="metric"><span>CHUNK STRATEGY</span><strong class="small-strong">Round robin</strong></div>
+      <div class="metric"><span>CHUNK STRATEGY</span><strong class="small-strong">3 copies / chunk</strong></div>
       <div class="metric"><span>CHUNK SIZE</span><strong class="small-strong">1 MB</strong></div>
     </section>
 
@@ -46,11 +46,11 @@
 
       <aside class="panel nodes-panel">
           <div class="panel-heading"><div><p class="eyebrow">LIVE CLUSTER HEALTH</p><h2>Storage nodes</h2></div><span class="health-summary" id="health-summary">CHECKING…</span></div>
-        <p class="aside-copy">Heartbeat and stored chunk availability · refreshes every 5 seconds.</p>
+        <p class="aside-copy">Three primaries and three paired backups · refreshes every 5 seconds.</p>
         <div id="node-list" class="node-list"></div>
         <div class="legend"><span><i class="legend-dot"></i> Stored chunk</span><span id="chunk-total">0 chunks</span></div>
         <div class="cluster-warning" id="cluster-warning" hidden></div>
-        <div class="how-card"><span class="how-icon">✳</span><div><strong>How distribution works</strong><p>The master splits your file, stores chunks in order across the nodes, then joins them back together when you download.</p></div></div>
+        <div class="how-card"><span class="how-icon">✳</span><div><strong>How replication works</strong><p>Each new chunk is copied to three different nodes: its primary, paired backup, and another primary. Downloads verify copies and try another node if one is unavailable.</p></div></div>
       </aside>
     </section>
     <footer><span>DFS FILE LAB <b>·</b> EDUCATIONAL LOCAL DEMO</span><span>MASTER <code>127.0.0.1:3001</code></span></footer>

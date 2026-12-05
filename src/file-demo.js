@@ -7,8 +7,8 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".file-demo");
 const metadataPath = path.join(root, "metadata.json");
-const nodeNames = ["Node 1", "Node 2", "Node 3"];
-const nodeUrls = [1, 2, 3].map(index => process.env[`DFS_NODE_${index}_URL`] || `http://127.0.0.1:${4100 + index}`);
+const nodeNames = ["Primary 1", "Primary 2", "Primary 3", "Backup 1", "Backup 2", "Backup 3"];
+const nodeUrls = [1, 2, 3, 4, 5, 6].map(index => process.env[`DFS_NODE_${index}_URL`] || `http://127.0.0.1:${4100 + index}`);
 const chunkSize = 1024 * 1024;
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
 const app = express();
@@ -53,6 +53,14 @@ async function chunkAvailability(chunk) {
   } catch { return false; }
 }
 
+async function hasAvailableReplica(chunk) {
+  const replicas = chunk.replicas ?? [{ node: chunk.node, id: chunk.id }];
+  for (const replica of replicas) {
+    if (await chunkAvailability({ ...replica, node: replica.node })) return true;
+  }
+  return false;
+}
+
 app.use(express.static(path.join(root, "..", "public")));
 app.get("/api/files", async (req, res, next) => {
   try { res.json(await readMetadata()); } catch (error) { next(error); }
@@ -61,17 +69,18 @@ app.get("/api/files", async (req, res, next) => {
 app.get("/api/nodes", async (req, res) => {
   const files = await readMetadata();
   const nodes = await Promise.all(nodeNames.map(async (name, index) => {
-    const chunks = files.flatMap(file => file.chunks.filter(chunk => chunk.node === index + 1)
-      .map(chunk => ({ fileId: file.id, fileName: file.name, id: chunk.id, index: chunk.index, size: chunk.size })));
+    const chunks = files.flatMap(file => file.chunks.flatMap(chunk => (chunk.replicas ?? [{ node: chunk.node, id: chunk.id }])
+      .filter(replica => replica.node === index + 1)
+      .map(replica => ({ fileId: file.id, fileName: file.name, id: replica.id, index: chunk.index, size: chunk.size, replicaCount: (chunk.replicas ?? [{ node: chunk.node, id: chunk.id }]).length }))));
     const health = await checkNode(index + 1);
     const checkedChunks = await Promise.all(chunks.map(async chunk => ({ ...chunk, available: await chunkAvailability({ ...chunk, node: index + 1 }) })));
-    return { id: index + 1, name, ...health, chunks: checkedChunks };
+    return { id: index + 1, role: index < 3 ? "primary" : "backup", pairedWith: index < 3 ? index + 4 : index - 2, name, ...health, chunks: checkedChunks };
   }));
   const unavailableByFile = new Map();
-  for (const node of nodes) {
-    for (const chunk of node.chunks) {
-      if (!chunk.available) unavailableByFile.set(chunk.fileId, (unavailableByFile.get(chunk.fileId) || 0) + 1);
-    }
+  for (const file of files) {
+    const missing = await Promise.all(file.chunks.map(async chunk => !(await hasAvailableReplica(chunk))));
+    const missingCount = missing.filter(Boolean).length;
+    if (missingCount) unavailableByFile.set(file.id, missingCount);
   }
   res.json({ nodes, unavailableByFile: Object.fromEntries(unavailableByFile) });
 });
@@ -84,15 +93,20 @@ app.post("/api/files", upload.single("file"), async (req, res, next) => {
     const chunks = [];
     for (let offset = 0, index = 0; offset < req.file.buffer.length || (req.file.buffer.length === 0 && index === 0); offset += chunkSize, index++) {
       const data = req.file.buffer.subarray(offset, Math.min(offset + chunkSize, req.file.buffer.length));
-      const node = (index % nodeNames.length) + 1;
+      const primary = (index % 3) + 1;
+      const backup = primary + 3;
+      const sparePrimary = ((primary + 1) % 3) + 1;
       const chunkId = `${id}-${index}`;
-      await nodeRequest(node, `/chunks/${encodeURIComponent(chunkId)}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/octet-stream" },
-        body: data,
-      });
-      written.push({ node, chunkId });
-      chunks.push({ id: chunkId, index, node, size: data.length, checksum: createHash("sha256").update(data).digest("hex") });
+      const replicas = [primary, backup, sparePrimary].map(node => ({ node, id: chunkId }));
+      for (const replica of replicas) {
+        await nodeRequest(replica.node, `/chunks/${encodeURIComponent(replica.id)}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/octet-stream" },
+          body: data,
+        });
+        written.push(replica);
+      }
+      chunks.push({ id: chunkId, index, node: primary, replicas, size: data.length, checksum: createHash("sha256").update(data).digest("hex") });
       if (req.file.buffer.length === 0) break;
     }
     const files = await readMetadata();
@@ -112,11 +126,19 @@ app.get("/api/files/:id/download", async (req, res, next) => {
     if (!file) return res.status(404).json({ error: "File not found." });
     const pieces = [];
     for (const chunk of [...file.chunks].sort((a, b) => a.index - b.index)) {
-      const data = Buffer.from(await (await nodeRequest(chunk.node, `/chunks/${encodeURIComponent(chunk.id)}`)).arrayBuffer());
-      if (createHash("sha256").update(data).digest("hex") !== chunk.checksum) {
-        return res.status(500).json({ error: `Chunk ${chunk.index + 1} failed its integrity check.` });
+      const replicas = chunk.replicas ?? [{ node: chunk.node, id: chunk.id }];
+      let verifiedData = null;
+      for (const replica of replicas) {
+        try {
+          const data = Buffer.from(await (await nodeRequest(replica.node, `/chunks/${encodeURIComponent(replica.id)}`)).arrayBuffer());
+          if (createHash("sha256").update(data).digest("hex") === chunk.checksum) {
+            verifiedData = data;
+            break;
+          }
+        } catch {}
       }
-      pieces.push(data);
+      if (!verifiedData) return res.status(503).json({ error: `All copies of chunk ${chunk.index + 1} are unavailable or failed integrity checks.` });
+      pieces.push(verifiedData);
     }
     res.setHeader("Content-Type", file.type || "application/octet-stream");
     res.setHeader("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(file.name)}`);
@@ -129,7 +151,8 @@ app.delete("/api/files/:id", async (req, res, next) => {
     const files = await readMetadata();
     const file = files.find(item => item.id === req.params.id);
     if (!file) return res.status(404).json({ error: "File not found." });
-    await Promise.all(file.chunks.map(chunk => nodeRequest(chunk.node, `/chunks/${encodeURIComponent(chunk.id)}`, { method: "DELETE" })));
+    await Promise.all(file.chunks.flatMap(chunk => (chunk.replicas ?? [{ node: chunk.node, id: chunk.id }])
+      .map(replica => nodeRequest(replica.node, `/chunks/${encodeURIComponent(replica.id)}`, { method: "DELETE" }))));
     await saveMetadata(files.filter(item => item.id !== file.id));
     res.status(204).end();
   } catch (error) { next(error); }

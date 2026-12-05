@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const index = Number(process.env.STORAGE_NODE_ID);
-if (!Number.isInteger(index) || index < 1 || index > 3) throw new Error("STORAGE_NODE_ID must be 1, 2, or 3");
+if (!Number.isInteger(index) || index < 1 || index > 6) throw new Error("STORAGE_NODE_ID must be between 1 and 6");
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".file-demo", `node-${index}`);
 const startedAt = Date.now();
