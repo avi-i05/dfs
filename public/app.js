@@ -24,9 +24,10 @@ for (const eventName of ["dragleave", "drop"]) dropzone.addEventListener(eventNa
 dropzone.addEventListener("drop", event => { if (event.dataTransfer.files.length) { fileInput.files = event.dataTransfer.files; showSelected(fileInput.files[0]); } });
 
 async function refresh() {
-  const [filesResponse, nodesResponse] = await Promise.all([fetch("/api/files"), fetch("/api/nodes")]);
+  const [filesResponse, nodesResponse, repairResponse] = await Promise.all([fetch("/api/files"), fetch("/api/nodes"), fetch("/api/repair/status")]);
   const files = await filesResponse.json();
   const { nodes, unavailableByFile } = await nodesResponse.json();
+  const repair = await repairResponse.json();
   document.querySelector("#file-count").textContent = String(files.length).padStart(2, "0");
   document.querySelector("#heading-count").textContent = files.length;
   document.querySelector("#file-list").innerHTML = files.length ? files.map(file => `
@@ -53,10 +54,26 @@ async function refresh() {
     : onlineCount < nodes.length
       ? `${nodes.length - onlineCount} node(s) offline and some chunks have no available copy. Affected: ${impacted.join(", ")}.`
       : impacted.length ? `Missing chunk copies detected: ${impacted.join(", ")}.` : "";
+  const repairTitle = document.querySelector("#repair-status-title");
+  const repairDetail = document.querySelector("#repair-status-detail");
+  if (repair.running) {
+    repairTitle.textContent = "Repair in progress";
+    repairDetail.textContent = "Checking expected copies and restoring from verified chunks…";
+  } else if (repair.error) {
+    repairTitle.textContent = "Repair encountered an error";
+    repairDetail.textContent = repair.error;
+  } else if (!repair.completedAt) {
+    repairTitle.textContent = "Replica repair ready";
+    repairDetail.textContent = "The master checks for missing or corrupt copies every 15 seconds.";
+  } else {
+    repairTitle.textContent = repair.unrecoverableChunks > 0 ? "Some chunks need attention" : "Replica check complete";
+    repairDetail.textContent = `${repair.repairedCopies} copy/copies restored · ${repair.missingCopies} still unavailable · ${repair.unrecoverableChunks} chunk(s) with no verified source · ${new Date(repair.completedAt).toLocaleTimeString()}`;
+  }
+  document.querySelector("#repair-button").disabled = repair.running;
   document.querySelector("#node-list").innerHTML = nodes.map(node => {
     const status = node.online ? "ONLINE" : "OFFLINE";
     const latency = node.online ? ` · <span class="latency">${node.latencyMs} ms</span>` : " · No heartbeat";
-    return `<div class="node-card"><div class="node-title"><span class="node-name">${safe(node.name)} <span class="node-role">${node.role.toUpperCase()}</span></span><span class="node-status ${node.online ? "" : "offline"}"><i></i>${status}</span></div><div class="node-sub">Paired with ${safe(node.role === "primary" ? `Backup ${node.pairedWith - 3}` : `Primary ${node.pairedWith}`)} · ${node.chunks.length} ${node.chunks.length === 1 ? "copy" : "copies"}${latency}</div>${node.chunks.length ? `<div class="chunk-pills">${node.chunks.map(chunk => `<span class="chunk-pill ${chunk.available === false || !node.online ? "missing" : ""}" title="${safe(chunk.fileName)} · ${formatBytes(chunk.size)} · ${chunk.available === false || !node.online ? "unavailable from this node" : `copy of ${chunk.replicaCount ?? 1}`}">${safe(chunk.fileName.length > 12 ? `${chunk.fileName.slice(0, 10)}…` : chunk.fileName)} · C${chunk.index + 1} · R${chunk.replicaCount ?? 1}${chunk.available === false || !node.online ? " !" : ""}</span>`).join("")}</div>` : '<div class="node-empty">Waiting for chunks</div>'}</div>`;
+    return `<div class="node-card"><div class="node-title"><span class="node-name">${safe(node.name)} <span class="node-role">${node.role.toUpperCase()}</span></span><span class="node-status ${node.online ? "" : "offline"}"><i></i>${status}</span></div><div class="node-sub">Paired with ${safe(node.role === "primary" ? `Backup ${node.pairedWith - 3}` : `Primary ${node.pairedWith}`)} · ${node.chunks.length} ${node.chunks.length === 1 ? "copy" : "copies"}${latency}</div>${node.chunks.length ? `<div class="chunk-pills">${node.chunks.map(chunk => { const healthy = chunk.available && node.online; const label = healthy ? "healthy" : chunk.corrupt ? "checksum mismatch" : "missing or node offline"; return `<span class="chunk-pill ${healthy ? "" : "missing"}" title="${safe(chunk.fileName)} · ${formatBytes(chunk.size)} · ${label}">${safe(chunk.fileName.length > 12 ? `${chunk.fileName.slice(0, 10)}…` : chunk.fileName)} · C${chunk.index + 1} · R${chunk.replicaCount ?? 1}${healthy ? "" : " !"}</span>`; }).join("")}</div>` : '<div class="node-empty">Waiting for chunks</div>'}</div>`;
   }).join("");
 }
 
@@ -102,6 +119,16 @@ document.querySelector("#file-list").addEventListener("click", async event => {
   else notice.textContent = "Could not delete the file.";
 });
 document.querySelector("#refresh-button").addEventListener("click", () => refresh().catch(() => { notice.textContent = "Could not reach the master server."; }));
+document.querySelector("#repair-button").addEventListener("click", async () => {
+  const button = document.querySelector("#repair-button");
+  button.disabled = true;
+  button.textContent = "Repairing…";
+  try {
+    await fetch("/api/repair", { method: "POST" });
+    await refresh();
+  } catch { notice.textContent = "Could not run replica repair."; }
+  finally { button.textContent = "Repair now"; button.disabled = false; }
+});
 refresh().catch(() => { notice.textContent = "Could not reach the master server."; });
 setInterval(() => refresh().catch(() => {
   const summary = document.querySelector("#health-summary");

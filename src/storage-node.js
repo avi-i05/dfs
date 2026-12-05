@@ -1,4 +1,5 @@
 import express from "express";
+import { createHash } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -45,6 +46,17 @@ app.head("/chunks/:id", async (req, res, next) => {
     res.status(200).end();
   } catch (error) {
     if (error.code === "ENOENT") return res.status(404).end();
+    next(error);
+  }
+});
+app.get("/chunks/:id/checksum", async (req, res, next) => {
+  try {
+    const target = safeChunkPath(req.params.id);
+    if (!target) return res.status(400).json({ error: "Invalid chunk id" });
+    const data = await readFile(target);
+    res.json({ size: data.length, checksum: createHash("sha256").update(data).digest("hex") });
+  } catch (error) {
+    if (error.code === "ENOENT") return res.status(404).json({ error: "Chunk not found" });
     next(error);
   }
 });

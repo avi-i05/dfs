@@ -46,10 +46,11 @@
 
       <aside class="panel nodes-panel">
           <div class="panel-heading"><div><p class="eyebrow">LIVE CLUSTER HEALTH</p><h2>Storage nodes</h2></div><span class="health-summary" id="health-summary">CHECKING…</span></div>
-        <p class="aside-copy">Three primaries and three paired backups · refreshes every 5 seconds.</p>
+        <p class="aside-copy">Missing and corrupt copies are checked every 15 seconds.</p>
         <div id="node-list" class="node-list"></div>
         <div class="legend"><span><i class="legend-dot"></i> Stored chunk</span><span id="chunk-total">0 chunks</span></div>
         <div class="cluster-warning" id="cluster-warning" hidden></div>
+        <div class="repair-panel"><div><strong id="repair-status-title">Replica repair ready</strong><p id="repair-status-detail">The master will restore copies from a checksum-verified replica.</p></div><button class="repair-button" id="repair-button" type="button">Repair now</button></div>
         <div class="how-card"><span class="how-icon">✳</span><div><strong>How replication works</strong><p>Each new chunk is copied to three different nodes: its primary, paired backup, and another primary. Downloads verify copies and try another node if one is unavailable.</p></div></div>
       </aside>
     </section>
