@@ -1,46 +1,80 @@
-# Render Free demo deployment
+# Windows master with Render backup nodes
 
-This connects the Debian master and three local primary nodes to three Render web services running backup nodes 4–6. Use it to demonstrate remote node communication. Render Free filesystems are temporary, so this is not durable backup storage.
+This setup runs the master and primary storage nodes 1–3 on your Windows laptop. Render runs backup nodes 4–6. Start this only while you are demonstrating the project: Render Free services can sleep and their local files are temporary, so these are demonstration replicas rather than durable backups.
 
-## Create the three Render services
+## 1. Push the latest code to GitHub
 
-Push this project version to GitHub, then create three **Web Services** from the DFS repository. For each service, configure:
+From PowerShell in this folder, check the branch and commit the Windows Render launcher and this guide. Push them to the branch you use for deployment:
 
-- Root directory: the folder containing this `package.json`.
-- Build command: `npm install`.
-- Plan: Free.
-- Health check path: `/health`.
-- Environment variables:
-  - `STORAGE_NODE_ID`: `4`, `5`, or `6`, one ID per service.
-  - `STORAGE_NODE_HOST`: `0.0.0.0`.
-  - `DFS_NODE_TOKEN`: the same long random secret for all three services and the Debian master. Generate one on Debian with `openssl rand -hex 32`; keep it private.
-- Start command, changing the ID for each service:
-
-```bash
-STORAGE_NODE_ID=4 npm run node
+```powershell
+git status
+git add scripts/start-render-demo.ps1 RENDER_SETUP.md
+git commit -m "Add Windows launcher for Render backup nodes"
+git push
 ```
 
-Render sets `PORT` automatically. After deployment, copy each service’s HTTPS URL, such as `https://dfs-backup-4.onrender.com`.
+If you have other uncommitted work you want to include, review `git status` and add those files intentionally.
 
-Chunk read, write, delete, and checksum requests require the shared bearer token. `/health` is public for Render health checks and uptime monitoring.
+## 2. Create one shared secret
 
-## Start the Debian master with Render backups
+In PowerShell, run:
 
-Stop the current all-local launcher. From the Debian project folder containing `package.json`, set the actual service URLs and the same secret you configured in Render:
-
-```bash
-export DFS_NODE_4_URL="https://dfs-backup-4.onrender.com"
-export DFS_NODE_5_URL="https://dfs-backup-5.onrender.com"
-export DFS_NODE_6_URL="https://dfs-backup-6.onrender.com"
-export DFS_NODE_TOKEN="paste-the-shared-secret-here"
-export DFS_NODE_REQUEST_TIMEOUT_MS=90000
-bash ./scripts/start-render-demo.sh
+```powershell
+node -p "require('node:crypto').randomBytes(32).toString('hex')"
 ```
 
-This starts nodes 1–3 locally and the master on Debian. The master connects to Render for nodes 4–6. Once it starts, automatic repair will repopulate the empty Render nodes from valid local copies already listed in Debian's metadata. Keep the existing Debian `.file-demo` directory and all local primary data in place during this migration. Open the Debian laptop’s LAN address on port 3001 from Windows.
+Copy the output somewhere private temporarily. Do not add it to Git or post it in chat.
 
-## Verify
+## 3. Create the Render service for backup node 4
 
-Upload a new test file. The dashboard should show three copies per chunk, including the paired Render backup. Download the file and confirm it opens. Stop a local primary and confirm a surviving replica still serves the download.
+In the Render dashboard, create a **Web Service** from your DFS GitHub repository and set:
 
-UptimeRobot can monitor each service’s `/health` URL. Its free checks run every five minutes, within Render’s 15-minute idle window, but keeping three services warm consumes the workspace’s included 750 free instance hours. If all three stay awake continuously, that allowance works out to about 250 hours (roughly 10 days) for each service, before accounting for other free services in the workspace. Render can still restart a service, and Free local files are cleared when it spins down, restarts, or redeploys. If Render clears a copy, the master can repair it only while another valid replica survives. See [Render Free limitations](https://render.com/docs/free) and [UptimeRobot monitoring intervals](https://help.uptimerobot.com/en/articles/11360876-what-is-a-monitoring-interval-in-uptimerobot).
+- **Name:** `dfs-backup-4` (or another unique name)
+- **Branch:** the branch you just pushed
+- **Root Directory:** leave blank if `package.json` is at the repository root; otherwise enter its relative folder (for example `dfs-server`)
+- **Runtime:** Node
+- **Build Command:** `npm install`
+- **Start Command:** `STORAGE_NODE_ID=4 npm run node`
+- **Instance Type:** Free
+- **Health Check Path:** `/health`
+
+Add these environment variables in the service’s environment settings:
+
+| Key | Value |
+| --- | --- |
+| `STORAGE_NODE_ID` | `4` |
+| `STORAGE_NODE_HOST` | `0.0.0.0` |
+| `DFS_NODE_TOKEN` | the secret generated in step 2 |
+
+Deploy it. Wait for the deploy to succeed, then open `https://YOUR-SERVICE.onrender.com/health`. It should return JSON with `"status":"online"` and `"node":4`. Copy the service’s HTTPS base URL.
+
+## 4. Create backup nodes 5 and 6
+
+Create two more Web Services from the same repository and branch, using the same build command, Free plan, root directory, and health-check path. Change both the name and `STORAGE_NODE_ID` for each service:
+
+| Service | Start Command | `STORAGE_NODE_ID` | Health response node |
+| --- | --- | --- | --- |
+| `dfs-backup-5` | `STORAGE_NODE_ID=5 npm run node` | `5` | `5` |
+| `dfs-backup-6` | `STORAGE_NODE_ID=6 npm run node` | `6` | `6` |
+
+Set `STORAGE_NODE_HOST=0.0.0.0` and the exact same `DFS_NODE_TOKEN` on both. Wait for each deploy and check its `/health` URL. Copy both HTTPS base URLs.
+
+## 5. Start the Windows master and local primary nodes
+
+In PowerShell, open this project folder and run:
+
+```powershell
+npm install
+Set-ExecutionPolicy -Scope Process Bypass
+.\scripts\start-render-demo.ps1
+```
+
+When prompted, enter the three Render HTTPS base URLs and the shared secret. The secret prompt does not display what you type. This starts local nodes 1–3 and the master; it does not start local nodes 4–6. Keep the PowerShell window open, then open **http://localhost:3001** in your browser.
+
+The launcher uses a 90-second storage-node request timeout to allow for Render cold starts. The first health check or file operation may take about a minute while a sleeping service wakes.
+
+## 6. Verify the distribution
+
+Upload a small test file, wait for the cluster health panel to refresh, then download it and open the downloaded copy. Each chunk should have three replicas: its local primary, its paired Render backup, and another local primary. The dashboard should show Render nodes 4–6 when they are awake.
+
+When done, press **Ctrl+C** in the PowerShell window to stop the master and local nodes. Render Free services may sleep after inactivity and lose their local files when they sleep, restart, or redeploy. The local copies can allow repair after the Render services wake, but Render Free storage is not durable backup. See [Render Free limitations](https://render.com/docs/free).

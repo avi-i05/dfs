@@ -3,8 +3,18 @@ $serverRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $serverRoot
 
 $nodeProcesses = @()
-foreach ($id in 1..6) {
-    $nodeProcesses += Start-Process -FilePath "node" -ArgumentList "src/storage-node.js" -WorkingDirectory $serverRoot -PassThru -WindowStyle Minimized -Environment @{ STORAGE_NODE_ID = "$id" }
+$previousNodeId = $env:STORAGE_NODE_ID
+try {
+    foreach ($id in 1..6) {
+        # Set the ID before launching so this also works in Windows PowerShell 5.1,
+        # where Start-Process does not support its newer -Environment parameter.
+        $env:STORAGE_NODE_ID = "$id"
+        $nodeProcesses += Start-Process -FilePath "node" -ArgumentList "src/storage-node.js" -WorkingDirectory $serverRoot -PassThru -WindowStyle Minimized
+    }
+}
+finally {
+    if ($null -eq $previousNodeId) { Remove-Item Env:STORAGE_NODE_ID -ErrorAction SilentlyContinue }
+    else { $env:STORAGE_NODE_ID = $previousNodeId }
 }
 
 $hostAddress = if ($env:FILE_DEMO_HOST) { $env:FILE_DEMO_HOST } else { "127.0.0.1" }
