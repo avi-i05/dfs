@@ -16,11 +16,19 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-sleep 1
-if ! curl -fsS http://127.0.0.1:4101/health >/dev/null || \
-   ! curl -fsS http://127.0.0.1:4102/health >/dev/null || \
-   ! curl -fsS http://127.0.0.1:4103/health >/dev/null; then
-  echo "A storage node did not start. Check whether ports 4101-4103 are already in use." >&2
+nodes_ready=false
+for attempt in {1..20}; do
+  if curl -fsS http://127.0.0.1:4101/health >/dev/null 2>&1 && \
+     curl -fsS http://127.0.0.1:4102/health >/dev/null 2>&1 && \
+     curl -fsS http://127.0.0.1:4103/health >/dev/null 2>&1; then
+    nodes_ready=true
+    break
+  fi
+  sleep 0.5
+done
+
+if [[ "$nodes_ready" != true ]]; then
+  echo "A storage node did not start within 10 seconds. Check whether ports 4101-4103 are already in use, then start that node alone to see its error." >&2
   exit 1
 fi
 
