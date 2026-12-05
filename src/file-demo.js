@@ -9,6 +9,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const metadataPath = path.join(root, "metadata.json");
 const nodeNames = ["Primary 1", "Primary 2", "Primary 3", "Backup 1", "Backup 2", "Backup 3"];
 const nodeUrls = [1, 2, 3, 4, 5, 6].map(index => process.env[`DFS_NODE_${index}_URL`] || `http://127.0.0.1:${4100 + index}`);
+const nodeToken = process.env.DFS_NODE_TOKEN;
+const nodeRequestTimeoutMs = Number(process.env.DFS_NODE_REQUEST_TIMEOUT_MS || 5000);
 const chunkSize = 1024 * 1024;
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
 const app = express();
@@ -31,7 +33,11 @@ async function saveMetadata(files) {
 async function nodeRequest(node, route, options = {}) {
   const response = await fetch(`${nodeUrls[node - 1]}${route}`, {
     ...options,
-    signal: AbortSignal.timeout(5000),
+    headers: {
+      ...(options.headers ?? {}),
+      ...(nodeToken ? { Authorization: `Bearer ${nodeToken}` } : {}),
+    },
+    signal: AbortSignal.timeout(nodeRequestTimeoutMs),
   });
   if (!response.ok) throw new Error(`Storage Node ${node} returned ${response.status}`);
   return response;

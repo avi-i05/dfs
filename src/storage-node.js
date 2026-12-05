@@ -1,5 +1,5 @@
 import express from "express";
-import { createHash } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,6 +18,19 @@ function safeChunkPath(id) {
 
 const app = express();
 app.get("/health", (req, res) => res.json({ status: "online", node: index, version: 1, uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000) }));
+const nodeToken = process.env.DFS_NODE_TOKEN;
+app.use((req, res, next) => {
+  if (!nodeToken || req.path === "/health") return next();
+  const authorization = req.get("authorization") || "";
+  const prefix = "Bearer ";
+  if (!authorization.startsWith(prefix)) return res.status(401).json({ error: "Storage node authorization required" });
+  const supplied = Buffer.from(authorization.slice(prefix.length));
+  const expected = Buffer.from(nodeToken);
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+    return res.status(401).json({ error: "Invalid storage node authorization" });
+  }
+  next();
+});
 app.put("/chunks/:id", express.raw({ type: "application/octet-stream", limit: "2mb" }), async (req, res, next) => {
   try {
     const target = safeChunkPath(req.params.id);
