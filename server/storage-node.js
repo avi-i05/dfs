@@ -1,3 +1,4 @@
+import "dotenv/config";
 import express from "express";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -31,6 +32,7 @@ app.use((req, res, next) => {
   }
   next();
 });
+app.get("/ready", (req, res) => res.json({ status: "ready", node: index }));
 app.put("/chunks/:id", express.raw({ type: "application/octet-stream", limit: "2mb" }), async (req, res, next) => {
   try {
     const target = safeChunkPath(req.params.id);

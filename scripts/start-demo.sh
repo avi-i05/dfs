@@ -2,15 +2,16 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+npm run build
 export FILE_DEMO_HOST="${FILE_DEMO_HOST:-0.0.0.0}"
 
 NODE_PIDS=()
-STORAGE_NODE_ID=1 node src/storage-node.js & NODE_PIDS[0]=$!
-STORAGE_NODE_ID=2 node src/storage-node.js & NODE_PIDS[1]=$!
-STORAGE_NODE_ID=3 node src/storage-node.js & NODE_PIDS[2]=$!
-STORAGE_NODE_ID=4 node src/storage-node.js & NODE_PIDS[3]=$!
-STORAGE_NODE_ID=5 node src/storage-node.js & NODE_PIDS[4]=$!
-STORAGE_NODE_ID=6 node src/storage-node.js & NODE_PIDS[5]=$!
+STORAGE_NODE_ID=1 node server/storage-node.js & NODE_PIDS[0]=$!
+STORAGE_NODE_ID=2 node server/storage-node.js & NODE_PIDS[1]=$!
+STORAGE_NODE_ID=3 node server/storage-node.js & NODE_PIDS[2]=$!
+STORAGE_NODE_ID=4 node server/storage-node.js & NODE_PIDS[3]=$!
+STORAGE_NODE_ID=5 node server/storage-node.js & NODE_PIDS[4]=$!
+STORAGE_NODE_ID=6 node server/storage-node.js & NODE_PIDS[5]=$!
 MASTER_PID=""
 
 cleanup() {
@@ -38,5 +39,15 @@ if [[ "$nodes_ready" != true ]]; then
 fi
 
 echo "Storage nodes are ready. Starting the master on port ${FILE_DEMO_PORT:-3001}."
-node src/file-demo.js & MASTER_PID=$!
+node server/server.js & MASTER_PID=$!
+while kill -0 "$MASTER_PID" 2>/dev/null; do
+  sleep 2
+  for index in "${!NODE_PIDS[@]}"; do
+    if ! kill -0 "${NODE_PIDS[$index]}" 2>/dev/null; then
+      id=$((index + 1))
+      echo "Storage node ${id} stopped; restarting it."
+      STORAGE_NODE_ID="$id" node server/storage-node.js & NODE_PIDS[$index]=$!
+    fi
+  done
+done
 wait "$MASTER_PID"

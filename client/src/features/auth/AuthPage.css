@@ -1,0 +1,21 @@
+.auth-card>.eyebrow{color:#168665}.auth-card .primary-button{width:100%;min-height:43px;margin-top:5px}.auth-brand .brand{font-size:15px}.auth-card .form-notice:not(:empty){padding:9px 10px;border:1px solid #f0dddd;border-radius:7px;background:#fff6f5}.auth-card .auth-switch{display:flex;align-items:center;gap:5px}
+
+/* Keep the account screens in the same warm Nook visual system. */
+.auth-screen{background:radial-gradient(ellipse at 12% 8%,#e8edcf 0,transparent 36%),radial-gradient(ellipse at 88% 85%,#f3dfc9 0,transparent 32%),#f6f3ea}
+.auth-card{width:min(100%,460px);padding:40px;border-color:#e9e3d4;border-radius:22px;background:#fffefa;box-shadow:0 24px 70px #3b4c3515}
+.auth-brand{margin-bottom:38px}
+.auth-card>.eyebrow,.auth-card .auth-switch .link-button{color:#477450}
+.auth-card h1{color:#2b3c31;font-size:30px;letter-spacing:-1.1px}
+.auth-copy{font-size:13px;color:#798579}
+.account-form{gap:16px}
+.account-form label{font-size:12px;color:#536353}
+.account-form input{height:46px;border-radius:10px;border-color:#e4e5d9;background:#fffefa;font-size:14px}
+.account-form input:focus{border-color:#91a97a;outline-color:#64854a24}
+.primary-button{min-height:46px;border-radius:10px;background:#39755b;font-size:13px}
+.primary-button:hover{background:#285a43}
+.auth-switch,.password-hint{font-size:12px}
+.profile-dialog{border-color:#e9e3d4;border-radius:20px;background:#fffefa}
+.profile-heading h2{color:#2b3c31}
+.close-button:hover{background:#f1efe5}
+.secondary-button{border-color:#e2dfd3;border-radius:9px;background:#fbfaf5;color:#52654f}
+@media(max-width:560px){.auth-card{padding:28px;border-radius:18px}}

@@ -1,0 +1,20 @@
+import { Router } from "express";
+import { deleteFile, downloadFile, listFiles, moveFile, previewFile, renameFile, updateFileContent, uploadFile } from "../controllers/file.controller.js";
+import { createShare, deleteShare, getFileShares } from "../controllers/share.controller.js";
+import { requireAuth } from "../middleware/auth.middleware.js";
+import { fileUpload } from "../middleware/upload.middleware.js";
+
+const router = Router();
+router.use(requireAuth);
+router.get("/", listFiles);
+router.post("/", fileUpload.single("file"), uploadFile);
+router.get("/:id/download", downloadFile);
+router.get("/:id/content", previewFile);
+router.put("/:id/content", updateFileContent);
+router.get("/:id/shares", getFileShares);
+router.post("/:id/shares", createShare);
+router.delete("/:id/shares/:shareId", deleteShare);
+router.patch("/:id/folder", moveFile);
+router.patch("/:id", renameFile);
+router.delete("/:id", deleteFile);
+export default router;

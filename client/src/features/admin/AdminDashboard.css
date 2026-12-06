@@ -1,0 +1,36 @@
+.admin-screen{max-width:1420px;margin:0 auto;padding:35px clamp(20px,4vw,58px)}.admin-intro{min-height:0!important;padding:4px 0 25px!important}.admin-intro h1{margin:0;color:#202939;font:800 30px/1.2 Manrope;letter-spacing:-1px}.admin-intro h1 em{color:#168665;font-style:normal}.admin-intro .lede{max-width:unset;margin-top:7px;font-size:11px}.admin-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px;border:1px solid #e7ebf0;border-radius:11px;background:#fff;overflow:hidden}.admin-metric{min-height:86px;padding:16px 18px;border-right:1px solid #edf0f3;display:grid;align-content:center;gap:8px}.admin-metric:last-child{border:0}.admin-metric span{color:#8994a3;font-size:9px;font-weight:700;letter-spacing:.9px}.admin-metric strong{color:#293448;font:750 20px Manrope}.admin-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}.admin-panel{min-width:0;padding:18px;border:1px solid #e7ebf0;border-radius:11px;background:#fff}.admin-users-panel{grid-column:1/-1}.admin-panel .panel-heading{margin-bottom:12px}.admin-panel .panel-heading .eyebrow{margin:0 0 5px;color:#8994a3;font-size:8px}.admin-panel h2{margin:0;color:#293448;font:750 14px Manrope}.admin-panel .text-button{padding:5px 7px;border:1px solid #e4e9ef;border-radius:6px;color:#647185;background:#fff;font-size:10px}.admin-panel .text-button:hover{border-color:#b6d9c5;color:#168665}.admin-row,.admin-user-row{min-height:51px;padding:9px 1px;border-top:1px solid #edf0f4;display:flex;align-items:center;justify-content:space-between;gap:12px}.admin-row-main{display:flex;align-items:center;gap:10px;min-width:0}.admin-row-main>div,.admin-user-info{display:grid;gap:4px;min-width:0}.admin-row strong,.admin-user-row strong{color:#344155;font-size:10px;font-weight:700}.admin-row small,.admin-user-row small{color:#8792a1;font-size:9px;overflow-wrap:anywhere}.health-dot{width:8px;height:8px;flex:none;border-radius:50%}.health-dot.online{background:#26a575;box-shadow:0 0 0 3px #e6f6ed}.health-dot.offline{background:#d95656;box-shadow:0 0 0 3px #fff0ef}.admin-row-meta{display:flex;align-items:flex-end;gap:7px;flex-direction:column;flex:none}.health-label,.account-state{font-size:8px;font-weight:700;letter-spacing:.4px}.health-label.online,.account-state.active{color:#168665}.health-label.offline,.account-state.disabled{color:#b84646}.admin-copy{min-height:42px;color:#7f8a9a;font-size:11px;line-height:1.6}.admin-panel>.primary-button{width:auto;min-height:36px;padding:0 13px;border-radius:7px;font-size:10px}.admin-users-panel .panel-heading{margin-bottom:7px}.admin-user-row{min-height:60px}.admin-user-info{gap:4px}.admin-user-row .action-button{padding:6px 9px;border:1px solid #e5e9ef;border-radius:6px;background:#fff;color:#687487;font-size:9px;cursor:pointer}.admin-user-row .action-button.delete{color:#a84c4c}.admin-user-row .action-button:hover{background:#f8fafb}.admin-screen>.notice{margin-top:12px;color:#b84646;font-size:11px}@media(max-width:850px){.admin-grid{grid-template-columns:1fr}.admin-users-panel{grid-column:auto}}@media(max-width:600px){.admin-screen{padding:24px 14px}.admin-metrics{grid-template-columns:repeat(2,1fr)}.admin-metric{min-height:71px;padding:12px}.admin-metric:nth-child(2){border-right:0}.admin-metric:nth-child(-n+2){border-bottom:1px solid #edf0f3}.admin-metric strong{font-size:17px}.admin-panel{padding:14px}.admin-user-row{align-items:flex-start}.admin-row-meta{align-items:flex-end}.admin-panel>.primary-button{width:100%}}
+
+/* Admin tools share the same palette while keeping operational details clear. */
+.admin-screen{max-width:1480px;padding:42px clamp(20px,4vw,60px);color:#2d3d31}
+.admin-intro h1{color:#2b3c31}
+.admin-intro h1 em{color:#557849}
+.admin-intro .lede{font-size:13px;color:#798579}
+.admin-metrics{border-color:#e8e4d9;border-radius:14px;background:#fffefa}
+.admin-metric{border-color:#eeebe2}
+.admin-metric span{font-size:10px;color:#7b8578}
+.admin-metric strong{color:#304233;font-size:22px}
+.admin-grid{gap:17px}
+.admin-panel{padding:21px;border-color:#e8e4d9;border-radius:14px;background:#fffefa}
+.admin-panel h2{color:#304233;font-size:16px}
+.admin-panel .panel-heading .eyebrow{font-size:9px;color:#73836d}
+.panel-hint{display:block;margin-top:5px;color:#849080;font-size:11px}
+.admin-panel .text-button{padding:8px 10px;border-color:#e4e1d6;border-radius:8px;background:#fbfaf5;font-size:11px}
+.admin-panel .text-button:hover{border-color:#c9d8b8;background:#f4f5e9;color:#39755b}
+.admin-row,.admin-user-row{min-height:61px;border-color:#eeebe2}
+.admin-row strong,.admin-user-row strong{color:#334536;font-size:12px}
+.admin-row small,.admin-user-row small{font-size:10px}
+.node-failure-reason{max-width:330px;color:#aa5b4d!important;overflow-wrap:anywhere}
+.admin-row-meta{gap:5px}
+.health-label,.account-state{font-size:9px}
+.health-dot.online{background:#82a653;box-shadow:0 0 0 3px #edf2e4}
+.admin-copy{font-size:12px;color:#788478}
+.admin-panel>.primary-button{min-height:40px;border-radius:9px;font-size:12px}
+.repair-state{padding:5px 8px;border:1px solid #dfe7d4;border-radius:20px;background:#f2f5e9;color:#637b4d;font-size:9px;font-weight:800;letter-spacing:.5px;white-space:nowrap}
+.repair-state.running{border-color:#ebd5ac;background:#fcf4e5;color:#987040}
+.repair-error{padding:9px 10px;border:1px solid #f0dcd2;border-radius:8px;background:#fff7f1;color:#a44f40;font-size:11px;overflow-wrap:anywhere}
+.repair-time{display:block;margin-top:10px;color:#8a9387;font-size:10px}
+.admin-user-search{width:min(280px,45%);height:38px;padding:0 11px;border:1px solid #e5e2d8;border-radius:9px;background:#fffefa;color:#334536;font:inherit;font-size:11px}
+.admin-user-search:focus{border-color:#91a97a;outline:3px solid #64854a24}
+.admin-user-row .action-button{padding:8px 10px;border-color:#e5e2d8;border-radius:8px;font-size:10px}
+.admin-user-row .action-button.delete{color:#a44f40}
+@media(max-width:600px){.admin-screen{padding:26px 15px}.admin-panel{padding:16px}.admin-user-search{width:100%;max-width:none}.admin-users-panel .panel-heading{align-items:stretch;flex-direction:column}.node-failure-reason{max-width:190px}}

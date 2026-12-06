@@ -1,3 +1,5 @@
 .env
+.dfs-node-token
 node_modules
 .file-demo/
+/dist/
